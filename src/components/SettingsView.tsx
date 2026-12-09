@@ -1,11 +1,15 @@
 import { useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import QRCode from 'qrcode';
 import {
+  Check,
   Cloud,
+  Copy,
   Database,
   Download,
   HardDrive,
   KeyRound,
   LogOut,
+  QrCode,
   RefreshCw,
   Sparkles,
   Upload,
@@ -16,7 +20,11 @@ import {
   exportBooksToJson,
   parseImportedJson,
 } from '../lib/storage';
-import { resolveSupabaseConfig, saveSupabaseConfig } from '../lib/supabase';
+import {
+  buildSetupUrl,
+  resolveSupabaseConfig,
+  saveSupabaseConfig,
+} from '../lib/supabase';
 import type { Book, BookInput } from '../types/book';
 
 interface SettingsViewProps {
@@ -63,8 +71,46 @@ export function SettingsView({
   const [pinSaved, setPinSaved] = useState(hasLocalPin());
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
+  const [copiedLink, setCopiedLink] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  function getActiveSetupTarget() {
+    if (sbUrl.trim() && sbKey.trim()) {
+      return {
+        url: sbUrl.trim(),
+        anonKey: sbKey.trim(),
+        familyEmail: sbEmail.trim() || undefined,
+      };
+    }
+    return currentCfg;
+  }
+
+  async function handleToggleQr() {
+    if (qrDataUrl) {
+      setQrDataUrl(null);
+      return;
+    }
+    const target = getActiveSetupTarget();
+    if (!target) return;
+    const setupUrl = buildSetupUrl(window.location.origin + window.location.pathname, target);
+    const dataUrl = await QRCode.toDataURL(setupUrl, {
+      width: 240,
+      margin: 2,
+      color: { dark: '#1f1a16', light: '#ffffff' },
+    });
+    setQrDataUrl(dataUrl);
+  }
+
+  async function handleCopySetupLink() {
+    const target = getActiveSetupTarget();
+    if (!target) return;
+    const setupUrl = buildSetupUrl(window.location.origin + window.location.pathname, target);
+    await navigator.clipboard.writeText(setupUrl);
+    setCopiedLink(true);
+    window.setTimeout(() => setCopiedLink(false), 2500);
+  }
 
   function handleSaveSupabaseConfig(e: FormEvent) {
     e.preventDefault();
@@ -356,6 +402,61 @@ export function SettingsView({
             Kapcsolat mentése
           </button>
         </form>
+
+        {(currentCfg || (sbUrl.trim() && sbKey.trim())) && (
+          <div className="mt-4 pt-4 border-t border-stone-200 space-y-3">
+            <div>
+              <p className="text-xs font-bold text-stone-800">
+                Családi beállító link és QR-kód
+              </p>
+              <p className="text-[11px] text-stone-500 mt-0.5 leading-relaxed">
+                Olvasd be egy másik telefonnal vagy küldd el családon belül — az app rögtön
+                beállítja ezt a Supabase kapcsolatot (a jelszót külön kell megadni belépéskor).
+              </p>
+            </div>
+
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => void handleToggleQr()}
+                className="flex-1 py-2.5 px-3 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 text-xs font-semibold inline-flex items-center justify-center gap-1.5"
+              >
+                <QrCode className="w-4 h-4" />
+                {qrDataUrl ? 'QR-kód elrejtése' : 'QR-kód mutatása'}
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleCopySetupLink()}
+                className="flex-1 py-2.5 px-3 rounded-xl border border-stone-200 hover:bg-stone-50 text-stone-800 text-xs font-semibold inline-flex items-center justify-center gap-1.5"
+              >
+                {copiedLink ? (
+                  <>
+                    <Check className="w-4 h-4 text-emerald-700" />
+                    Másolva!
+                  </>
+                ) : (
+                  <>
+                    <Copy className="w-4 h-4" />
+                    Link másolása
+                  </>
+                )}
+              </button>
+            </div>
+
+            {qrDataUrl && (
+              <div className="flex flex-col items-center bg-stone-50 border border-stone-200 rounded-2xl p-4">
+                <img
+                  src={qrDataUrl}
+                  alt="Családi beállító QR-kód"
+                  className="w-52 h-52 rounded-xl bg-white p-2 border border-stone-200"
+                />
+                <p className="text-[11px] text-stone-500 mt-2 text-center">
+                  Nyisd meg a telefon kamerájával, majd add meg a családi jelszót.
+                </p>
+              </div>
+            )}
+          </div>
+        )}
       </details>
     </div>
   );

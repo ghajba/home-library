@@ -26,7 +26,7 @@ A projekt Supabase beállítás nélkül is azonnal működik **Helyi módban** 
 1. Hozz létre egy ingyenes projektet a [Supabase](https://supabase.com/) oldalon.
 2. Nyisd meg a **SQL Editor** menüt, másold be a [`supabase/schema.sql`](supabase/schema.sql) teljes tartalmát és futtasd le. Ez létrehozza a `books` táblát, a teljes szöveges keresési indexeket (FTS + `pg_trgm`) és a fiókszinten elkülönített Row Level Security (`auth.uid() = created_by`) szabályokat — így még több fiók esetén sem keverednek össze a könyvtárak.
 3. Az **Authentication → Users** menüben hozz létre egy közös családi felhasználót (pl. `csalad@pelda.hu` és egy jelszó / PIN). *(Javasolt az **Authentication → Providers → Email** alatt kikapcsolni a nyilvános regisztrációt, hogy kívülről ne tudjon más regisztrálni.)*
-4. Másold a `.env.example` fájlt `.env` névre, és töltsd ki a Supabase URL-t és Anon Key-t (vagy add meg közvetlenül az app **Beállítások** fülén).
+4. Másold a `.env.example` fájlt `.env` névre, és töltsd ki a Supabase URL-t és Anon Key-t — vagy add meg közvetlenül az app **Beállítások → Supabase kapcsolat beállítása** menüjében. Ezt követően az app helyben generál egy **Családi beállító linket és QR-kódot** (`#setup=...` URL fragmenttel), amellyel a család többi telefonján begépelés nélkül beállítható a kapcsolat.
 
 ## Publikálás GitHub Pages-re
 
