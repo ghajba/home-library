@@ -25,7 +25,7 @@ create table if not exists public.books (
   lent_at date,
   copies integer not null default 1 check (copies >= 1),
   search_vector tsvector,
-  created_by uuid references auth.users(id) on delete set null,
+  created_by uuid not null default auth.uid() references auth.users(id) on delete cascade,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -58,6 +58,7 @@ create trigger trg_books_before_write
   execute function public.books_before_write();
 
 -- Indexek a gyors lekérdezéshez és duplikátum-ellenőrzéshez
+create index if not exists idx_books_created_by on public.books (created_by);
 create index if not exists idx_books_isbn on public.books (isbn) where isbn is not null;
 create index if not exists idx_books_search_vector on public.books using gin (search_vector);
 create index if not exists idx_books_title_trgm on public.books using gin (title gin_trgm_ops);
@@ -65,30 +66,30 @@ create index if not exists idx_books_shelf on public.books (shelf_location) wher
 create index if not exists idx_books_lent on public.books (lent_to) where lent_to is not null;
 create index if not exists idx_books_updated_at on public.books (updated_at desc);
 
--- Row Level Security: csak bejelentkezett családtagok olvashatják és szerkeszthetik
+-- Row Level Security: minden bejelentkezett fiók szigorúan csak a saját könyveit látja és szerkeszti
 alter table public.books enable row level security;
 
 drop policy if exists "Authenticated users can read books" on public.books;
 create policy "Authenticated users can read books"
   on public.books for select
   to authenticated
-  using (true);
+  using (auth.uid() = created_by);
 
 drop policy if exists "Authenticated users can insert books" on public.books;
 create policy "Authenticated users can insert books"
   on public.books for insert
   to authenticated
-  with check (true);
+  with check (auth.uid() = created_by);
 
 drop policy if exists "Authenticated users can update books" on public.books;
 create policy "Authenticated users can update books"
   on public.books for update
   to authenticated
-  using (true)
-  with check (true);
+  using (auth.uid() = created_by)
+  with check (auth.uid() = created_by);
 
 drop policy if exists "Authenticated users can delete books" on public.books;
 create policy "Authenticated users can delete books"
   on public.books for delete
   to authenticated
-  using (true);
+  using (auth.uid() = created_by);
